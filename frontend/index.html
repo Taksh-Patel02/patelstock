@@ -1,0 +1,213 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>PatelStock — Login</title>
+<link rel="stylesheet" href="css/style.css?v=11">
+</head>
+<body>
+<div class="auth-page">
+  <!-- Left Panel -->
+  <div class="auth-left">
+    <div style="position:relative; z-index:10; display:flex; flex-direction:column; gap:40px;">
+      <div style="display:flex;align-items:center;gap:16px;">
+        <div style="width:56px;height:56px;background:rgba(255,255,255,0.1);backdrop-filter:blur(10px);border-radius:16px;display:flex;align-items:center;justify-content:center;box-shadow:0 8px 32px rgba(0,0,0,0.1);border:1px solid rgba(255,255,255,0.2);">
+          <svg width="32" height="32" fill="none" stroke="white" stroke-width="2" viewBox="0 0 24 24"><path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z"/><polyline points="3.27 6.96 12 12.01 20.73 6.96"/><line x1="12" y1="22.08" x2="12" y2="12"/></svg>
+        </div>
+        <span style="font-size:28px;font-weight:800;letter-spacing:-1px;">PatelStock</span>
+      </div>
+      
+      <div>
+        <h2 style="font-size:48px;font-weight:800;margin-bottom:24px;line-height:1.1;letter-spacing:-1.5px;">Manage your stock<br>in real time</h2>
+        <p style="color:rgba(255,255,255,0.7);font-size:18px;line-height:1.6;max-width:400px;">A centralized inventory system to handle receipts, deliveries, transfers, and stock adjustments — all in one place.</p>
+      </div>
+
+      <div style="display:flex;flex-direction:column;gap:20px;">
+        <div style="display:flex;align-items:center;gap:16px">
+          <div style="width:40px;height:40px;background:rgba(255,255,255,0.1);border-radius:12px;display:flex;align-items:center;justify-content:center">
+            <svg width="20" height="20" fill="none" stroke="white" stroke-width="2" viewBox="0 0 24 24"><polyline points="20 6 9 17 4 12"/></svg>
+          </div>
+          <span style="color:rgba(255,255,255,0.9);font-size:16px;font-weight:500;">Real-time stock tracking</span>
+        </div>
+        <div style="display:flex;align-items:center;gap:16px">
+          <div style="width:40px;height:40px;background:rgba(255,255,255,0.1);border-radius:12px;display:flex;align-items:center;justify-content:center">
+            <svg width="20" height="20" fill="none" stroke="white" stroke-width="2" viewBox="0 0 24 24"><polyline points="20 6 9 17 4 12"/></svg>
+          </div>
+          <span style="color:rgba(255,255,255,0.9);font-size:16px;font-weight:500;">Multi-warehouse support</span>
+        </div>
+        <div style="display:flex;align-items:center;gap:16px">
+          <div style="width:40px;height:40px;background:rgba(255,255,255,0.1);border-radius:12px;display:flex;align-items:center;justify-content:center">
+            <svg width="20" height="20" fill="none" stroke="white" stroke-width="2" viewBox="0 0 24 24"><polyline points="20 6 9 17 4 12"/></svg>
+          </div>
+          <span style="color:rgba(255,255,255,0.9);font-size:16px;font-weight:500;">Complete move history</span>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Right Panel -->
+  <div class="auth-right">
+    <div class="auth-form-box fade-in">
+      <div class="auth-logo">
+        <div class="icon">
+          <svg width="24" height="24" fill="none" stroke="white" stroke-width="2" viewBox="0 0 24 24"><path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z"/><polyline points="3.27 6.96 12 12.01 20.73 6.96"/><line x1="12" y1="22.08" x2="12" y2="12"/></svg>
+        </div>
+        <span>PatelStock</span>
+      </div>
+
+      <!-- Login Form -->
+      <div id="loginSection">
+        <h2 class="auth-title">Welcome back</h2>
+        <p class="auth-subtitle">Sign in to your account to continue</p>
+        <div class="auth-error" id="loginError"></div>
+        <div class="auth-success" id="loginSuccess"></div>
+        <div class="form-group">
+          <label class="form-label">Username</label>
+          <input type="text" id="loginUsername" class="form-control" placeholder="Enter username" autocomplete="username">
+        </div>
+        <div class="form-group">
+          <label class="form-label">Password</label>
+          <input type="password" id="loginPassword" class="form-control" placeholder="Enter password" autocomplete="current-password">
+        </div>
+        <button class="btn btn-primary" style="width:100%;padding:14px;font-size:16px;margin-top:8px;" onclick="doLogin()" id="loginBtn">
+          Sign In
+        </button>
+        <div class="auth-switch">Don't have an account? <a onclick="toggleAuth('signup')">Sign Up</a></div>
+      </div>
+
+      <!-- Signup Form -->
+      <div id="signupSection" style="display:none">
+        <h2 class="auth-title">Create account</h2>
+        <p class="auth-subtitle">Join us to manage your inventory</p>
+        <div class="auth-error" id="signupError"></div>
+        <div class="form-group">
+          <label class="form-label">Username</label>
+          <input type="text" id="signupUsername" class="form-control" placeholder="Choose a username">
+        </div>
+        <div class="form-group">
+          <label class="form-label">Email (optional)</label>
+          <input type="email" id="signupEmail" class="form-control" placeholder="your@email.com">
+        </div>
+        <div class="form-group">
+          <label class="form-label">Password</label>
+          <input type="password" id="signupPassword" class="form-control" placeholder="Min 6 characters">
+        </div>
+        <button class="btn btn-primary" style="width:100%;padding:14px;font-size:16px;margin-top:8px;" onclick="doSignup()" id="signupBtn">
+          Create Account
+        </button>
+        <div class="auth-switch">Already have an account? <a onclick="toggleAuth('login')">Sign In</a></div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script src="js/api.js?v=11"></script>
+<script>
+// Check if already logged in
+(async () => {
+  try {
+    const r = await fetch('/api/me/');
+    if (r.ok) { const d = await r.json(); if (d.authenticated) window.location.href = 'dashboard.html'; }
+  } catch {}
+})();
+
+function toggleAuth(view) {
+  const loginSection = document.getElementById('loginSection');
+  const signupSection = document.getElementById('signupSection');
+  
+  if (view === 'login') {
+    loginSection.style.display = 'block';
+    signupSection.style.display = 'none';
+    loginSection.classList.add('fade-in');
+  } else {
+    loginSection.style.display = 'none';
+    signupSection.style.display = 'block';
+    signupSection.classList.add('fade-in');
+  }
+}
+
+function showError(id, msg) {
+  const el = document.getElementById(id);
+  el.textContent = msg; 
+  el.style.display = 'block';
+  setTimeout(() => {
+    el.style.opacity = '0';
+    setTimeout(() => {
+      el.style.display = 'none';
+      el.style.opacity = '1';
+    }, 300);
+  }, 4000);
+}
+
+async function doLogin() {
+  const btn = document.getElementById('loginBtn');
+  const username = document.getElementById('loginUsername').value.trim();
+  const password = document.getElementById('loginPassword').value;
+  if (!username || !password) { showError('loginError', 'Please fill all fields'); return; }
+  
+  const originalText = btn.textContent;
+  btn.textContent = 'Signing in...'; 
+  btn.disabled = true;
+  
+  try {
+    const res = await fetch('/api/login/', {
+      method: 'POST', headers: {'Content-Type':'application/json'},
+      body: JSON.stringify({username, password})
+    });
+    const data = await res.json();
+    if (res.ok) {
+      document.getElementById('loginSuccess').textContent = 'Success! Redirecting...';
+      document.getElementById('loginSuccess').style.display = 'block';
+      setTimeout(() => window.location.href = 'dashboard.html', 500);
+    } else {
+      showError('loginError', data.error || 'Invalid credentials');
+      btn.textContent = originalText; btn.disabled = false;
+    }
+  } catch {
+    showError('loginError', 'Cannot connect to server');
+    btn.textContent = originalText; btn.disabled = false;
+  }
+}
+
+async function doSignup() {
+  const btn = document.getElementById('signupBtn');
+  const username = document.getElementById('signupUsername').value.trim();
+  const email = document.getElementById('signupEmail').value.trim();
+  const password = document.getElementById('signupPassword').value;
+  if (!username || !password) { showError('signupError', 'Please fill all fields'); return; }
+  if (password.length < 6) { showError('signupError', 'Password must be at least 6 characters'); return; }
+  
+  const originalText = btn.textContent;
+  btn.textContent = 'Creating...'; 
+  btn.disabled = true;
+  
+  try {
+    const res = await fetch('/api/signup/', {
+      method: 'POST', headers: {'Content-Type':'application/json'},
+      body: JSON.stringify({username, email, password})
+    });
+    const data = await res.json();
+    if (res.ok) {
+      toggleAuth('login');
+      document.getElementById('loginSuccess').textContent = 'Account created! Please sign in.';
+      document.getElementById('loginSuccess').style.display = 'block';
+    } else {
+      showError('signupError', data.error || 'Signup failed');
+    }
+  } catch {
+    showError('signupError', 'Cannot connect to server');
+  }
+  btn.textContent = originalText; btn.disabled = false;
+}
+
+// Enter key support
+document.addEventListener('keypress', e => {
+  if (e.key === 'Enter') {
+    if (document.getElementById('loginSection').style.display !== 'none') doLogin();
+    else doSignup();
+  }
+});
+</script>
+</body>
+</html>

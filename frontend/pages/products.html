@@ -1,0 +1,175 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Products — PatelStock</title>
+<link rel="stylesheet" href="../css/style.css?v=11">
+  <style>
+    .sidebar{position:fixed!important;top:0;left:0;width:256px!important;height:100vh!important;background:#312E81!important;z-index:200!important;display:flex!important;flex-direction:column!important;overflow:hidden;}
+    .main-content{margin-left:256px!important;width:calc(100% - 256px)!important;min-height:100vh!important;background:#F5F3FF!important;}
+    .topbar{height:60px!important;background:#fff!important;border-bottom:1px solid #e2e8f0!important;display:flex!important;align-items:center!important;padding:0 28px!important;position:sticky!important;top:0!important;z-index:100!important;}
+    .page-content{padding:28px!important;}
+    @media(max-width:900px){.sidebar{transform:translateX(-100%);transition:transform .22s ease;}.sidebar.open{transform:translateX(0)!important;}.main-content{margin-left:0!important;width:100%!important;}.mobile-toggle{display:flex!important;}}
+  </style>
+</head>
+<body>
+<div id="sidebarMount"></div>
+<div class="main-content">
+  <div class="topbar">
+    <div style="display:flex; align-items:center; gap:16px;">
+      <button class="mobile-toggle" id="mobileToggle"><svg width="24" height="24" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><line x1="3" y1="6" x2="21" y2="6"/><line x1="3" y1="12" x2="21" y2="12"/><line x1="3" y1="18" x2="21" y2="18"/></svg></button>
+      <h1>Products</h1>
+    </div>
+    <div class="topbar-right">
+      <div class="search-bar"><svg width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg><input type="text" id="searchInput" placeholder="Search products..."></div>
+      <button class="btn btn-primary" onclick="openModal()"><svg width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg> Add Product</button>
+    </div>
+  </div>
+  <div class="page-content fade-in">
+    <div class="card">
+      <div class="table-wrapper">
+        <table>
+          <thead><tr><th>Name</th><th>SKU</th><th>Category</th><th>UOM</th><th>Cost</th><th>Stock</th><th>Reorder Point</th><th>Status</th><th>Actions</th></tr></thead>
+          <tbody id="productBody"><tr><td colspan="9" style="text-align:center;padding:32px;color:var(--text-muted)">Loading...</td></tr></tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Add/Edit Modal -->
+<div class="modal-overlay" id="productModal">
+  <div class="modal">
+    <div class="modal-header">
+      <h3 class="modal-title" id="modalTitle">Add Product</h3>
+      <button class="modal-close" onclick="closeModal()">✕</button>
+    </div>
+    <div class="form-row">
+      <div class="form-group"><label class="form-label">Product Name *</label><input type="text" id="pName" class="form-control" placeholder="e.g. Office Desk"></div>
+      <div class="form-group"><label class="form-label">SKU *</label><input type="text" id="pSku" class="form-control" placeholder="e.g. DESK-001"></div>
+    </div>
+    <div class="form-row">
+      <div class="form-group"><label class="form-label">Category</label>
+        <select id="pCategory" class="form-control">
+          <option value="other">Other</option><option value="furniture">Furniture</option>
+          <option value="electronics">Electronics</option><option value="stationery">Stationery</option>
+          <option value="raw_material">Raw Material</option>
+        </select>
+      </div>
+      <div class="form-group"><label class="form-label">Unit of Measure</label>
+        <select id="pUom" class="form-control">
+          <option value="units">Units</option><option value="kg">KG</option>
+          <option value="liters">Liters</option><option value="meters">Meters</option><option value="boxes">Boxes</option>
+        </select>
+      </div>
+    </div>
+    <div class="form-row">
+      <div class="form-group"><label class="form-label">Cost (₹)</label><input type="number" id="pCost" class="form-control" placeholder="0.00" min="0" step="0.01"></div>
+      <div class="form-group"><label class="form-label">Initial Stock</label><input type="number" id="pStock" class="form-control" placeholder="0" min="0"></div>
+    </div>
+    <div class="form-group"><label class="form-label">Reorder Point</label><input type="number" id="pReorder" class="form-control" placeholder="Alert when stock falls below this" min="0"></div>
+    <input type="hidden" id="pId">
+    <div style="display:flex;gap:12px;justify-content:flex-end;margin-top:8px">
+      <button class="btn btn-secondary" onclick="closeModal()">Cancel</button>
+      <button class="btn btn-primary" onclick="saveProduct()" id="saveBtn">Save Product</button>
+    </div>
+  </div>
+</div>
+
+<script src="../js/api.js?v=11"></script>
+<script src="../js/sidebar.js?v=11"></script>
+<script>
+let allProducts = [];
+document.addEventListener('DOMContentLoaded', async () => {
+  renderSidebar('products');
+  await authGuard();
+  loadProducts();
+  document.getElementById('searchInput').addEventListener('input', e => renderTable(
+    allProducts.filter(p => p.name.toLowerCase().includes(e.target.value.toLowerCase()) || p.sku.toLowerCase().includes(e.target.value.toLowerCase()))
+  ));
+});
+
+async function loadProducts() {
+  try {
+    const data = await API.get('/api/products/');
+    allProducts = data.results || data;
+    renderTable(allProducts);
+  } catch { showToast('Failed to load products', 'error'); }
+}
+
+function renderTable(products) {
+  const tbody = document.getElementById('productBody');
+  if (!products.length) {
+    tbody.innerHTML = `<tr><td colspan="9"><div class="empty-state"><svg width="72" height="72" fill="none" stroke="currentColor" stroke-width="1.5" viewBox="0 0 24 24"><path d="M21 16V8a2 2 0 00-1-1.73l-7-4a2 2 0 00-2 0l-7 4A2 2 0 003 8v8a2 2 0 001 1.73l7 4a2 2 0 002 0l7-4A2 2 0 0021 16z"/></svg><h3>No products yet</h3><p>Add your first product to get started</p></div></td></tr>`;
+    return;
+  }
+  tbody.innerHTML = products.map(p => `
+    <tr>
+      <td><strong>${p.name}</strong></td>
+      <td style="white-space:nowrap;"><code style="background:#f1f5f9;padding:2px 8px;border-radius:6px;font-size:12px">${p.sku}</code></td>
+      <td style="text-transform:capitalize">${p.category}</td>
+      <td>${p.unit_of_measure}</td>
+      <td>₹${parseFloat(p.cost).toFixed(2)}</td>
+      <td><strong>${p.stock_on_hand}</strong></td>
+      <td>${p.reorder_point || '—'}</td>
+      <td>${p.stock_on_hand === 0 ? '<span class="badge badge-out">Out of Stock</span>' : p.is_low_stock ? '<span class="badge badge-low">Low Stock</span>' : '<span class="badge badge-ok">In Stock</span>'}</td>
+      <td class="actions">
+        <div style="display:flex;gap:8px">
+          <button class="btn btn-secondary btn-sm" onclick="editProduct(${p.id})">Edit</button>
+          <button class="btn btn-danger btn-sm" onclick="deleteProduct(${p.id},'${p.name}')">Delete</button>
+        </div>
+      </td>
+    </tr>`).join('');
+}
+
+function openModal(product = null) {
+  document.getElementById('modalTitle').textContent = product ? 'Edit Product' : 'Add Product';
+  document.getElementById('pId').value = product ? product.id : '';
+  document.getElementById('pName').value = product ? product.name : '';
+  document.getElementById('pSku').value = product ? product.sku : '';
+  document.getElementById('pCategory').value = product ? product.category : 'other';
+  document.getElementById('pUom').value = product ? product.unit_of_measure : 'units';
+  document.getElementById('pCost').value = product ? product.cost : '';
+  document.getElementById('pStock').value = product ? product.stock_on_hand : '';
+  document.getElementById('pReorder').value = product ? product.reorder_point : '';
+  document.getElementById('productModal').classList.add('show');
+}
+
+function closeModal() { document.getElementById('productModal').classList.remove('show'); }
+
+function editProduct(id) { openModal(allProducts.find(p => p.id === id)); }
+
+async function saveProduct() {
+  const btn = document.getElementById('saveBtn');
+  const id = document.getElementById('pId').value;
+  const name = document.getElementById('pName').value.trim();
+  const sku = document.getElementById('pSku').value.trim();
+  if (!name || !sku) { showToast('Name and SKU are required', 'error'); return; }
+  const payload = {
+    name, sku,
+    category: document.getElementById('pCategory').value,
+    unit_of_measure: document.getElementById('pUom').value,
+    cost: parseFloat(document.getElementById('pCost').value) || 0,
+    stock_on_hand: parseInt(document.getElementById('pStock').value) || 0,
+    reorder_point: parseInt(document.getElementById('pReorder').value) || 0,
+  };
+  btn.textContent = 'Saving...'; btn.disabled = true;
+  try {
+    if (id) await API.put(`/api/products/${id}/`, payload);
+    else await API.post('/api/products/', payload);
+    showToast(id ? 'Product updated!' : 'Product added!', 'success');
+    closeModal(); loadProducts();
+  } catch (e) { showToast(e.message || 'Save failed', 'error'); }
+  btn.textContent = 'Save Product'; btn.disabled = false;
+}
+
+async function deleteProduct(id, name) {
+  if (!confirm(`Delete "${name}"? This cannot be undone.`)) return;
+  try {
+    await API.delete(`/api/products/${id}/`);
+    showToast('Product deleted', 'success'); loadProducts();
+  } catch { showToast('Delete failed', 'error'); }
+}
+</script>
+</body>
+</html>

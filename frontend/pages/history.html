@@ -1,0 +1,136 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Move History — PatelStock</title>
+<link rel="stylesheet" href="../css/style.css?v=13">
+  <style>
+    .sidebar{position:fixed!important;top:0;left:0;width:256px!important;height:100vh!important;background:#312E81!important;z-index:200!important;display:flex!important;flex-direction:column!important;overflow:hidden;}
+    .main-content{margin-left:256px!important;width:calc(100% - 256px)!important;min-height:100vh!important;background:#F5F3FF!important;}
+    .topbar{height:60px!important;background:#fff!important;border-bottom:1px solid #e2e8f0!important;display:flex!important;align-items:center!important;padding:0 28px!important;position:sticky!important;top:0!important;z-index:100!important;}
+    .page-content{padding:28px!important;}
+    @media(max-width:900px){.sidebar{transform:translateX(-100%);transition:transform .22s ease;}.sidebar.open{transform:translateX(0)!important;}.main-content{margin-left:0!important;width:100%!important;}.mobile-toggle{display:flex!important;}}
+  </style>
+</head>
+<body>
+<div id="sidebarMount"></div>
+<div class="main-content">
+  <div class="topbar">
+    <div class="topbar-left">
+      <button class="mobile-toggle" id="mobileToggle"><svg width="24" height="24" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><line x1="3" y1="6" x2="21" y2="6"/><line x1="3" y1="12" x2="21" y2="12"/><line x1="3" y1="18" x2="21" y2="18"/></svg></button>
+      <h1>Move History</h1>
+      <div class="topbar-divider"></div>
+      <div class="search-bar"><svg width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg><input type="text" id="searchInput" placeholder="Search..."></div>
+    </div>
+    <div class="topbar-right" style="margin-left: auto;">
+      <button onclick="exportToCSV()" class="btn btn-secondary" style="height:36px; margin-right:8px;">
+        <svg width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+        Export CSV
+      </button>
+      <select id="filterType" class="form-control" style="width:auto">
+        <option value="">All Types</option>
+        <option value="receipt">Receipt</option><option value="delivery">Delivery</option>
+        <option value="internal">Internal</option><option value="adjustment">Adjustment</option>
+      </select>
+      <select id="filterStatus" class="form-control" style="width:auto">
+        <option value="">All Status</option>
+        <option value="draft">Draft</option><option value="done">Done</option><option value="cancelled">Cancelled</option>
+      </select>
+    </div>
+  </div>
+  <div class="page-content fade-in">
+    <div class="card">
+      <div class="table-wrapper">
+        <table>
+          <thead><tr><th>Reference</th><th>Type</th><th>Partner</th><th>From</th><th>To</th><th>Items</th><th>Date</th><th>Status</th></tr></thead>
+          <tbody id="historyBody"><tr><td colspan="8" style="text-align:center;padding:32px;color:var(--text-muted)">Loading...</td></tr></tbody>
+        </table>
+      </div>
+      <div style="padding:16px;border-top:1px solid var(--border);font-size:13px;color:var(--text-muted)" id="countLabel"></div>
+    </div>
+  </div>
+</div>
+<script src="../js/api.js?v=13"></script>
+<script src="../js/sidebar.js?v=13"></script>
+<script>
+let allMoves = [];
+const typeColors = {receipt:'var(--success)',delivery:'var(--danger)',internal:'var(--primary)',adjustment:'var(--warning)'};
+document.addEventListener('DOMContentLoaded', async () => {
+  renderSidebar('history');
+  await authGuard();
+  loadHistory();
+  document.getElementById('searchInput').addEventListener('input', applyFilters);
+  document.getElementById('filterType').addEventListener('change', applyFilters);
+  document.getElementById('filterStatus').addEventListener('change', applyFilters);
+});
+
+async function loadHistory() {
+  try {
+    const data = await API.get('/api/moves/');
+    allMoves = data.results || data;
+    renderTable(allMoves);
+  } catch { showToast('Failed to load history', 'error'); }
+}
+
+function applyFilters() {
+  const s = document.getElementById('searchInput').value.toLowerCase();
+  const type = document.getElementById('filterType').value;
+  const status = document.getElementById('filterStatus').value;
+  let f = allMoves.filter(m =>
+    m.reference.toLowerCase().includes(s) || (m.partner||'').toLowerCase().includes(s)
+  );
+  if (type) f = f.filter(m => m.move_type === type);
+  if (status) f = f.filter(m => m.status === status);
+  renderTable(f);
+}
+
+function renderTable(moves) {
+  const tbody = document.getElementById('historyBody');
+  document.getElementById('countLabel').textContent = `Showing ${moves.length} record(s)`;
+  if (!moves.length) { tbody.innerHTML = '<tr><td colspan="8"><div class="empty-state"><h3>No records found</h3><p>No movements match your filters</p></div></td></tr>'; return; }
+  tbody.innerHTML = moves.map(m => `
+    <tr>
+      <td><strong>${m.reference}</strong></td>
+      <td><span style="color:${typeColors[m.move_type]||'var(--text)'};font-weight:600;text-transform:capitalize">${m.move_type}</span></td>
+      <td>${m.partner || '—'}</td>
+      <td style="color:var(--text-muted)">${m.source}</td>
+      <td style="color:var(--text-muted)">${m.destination}</td>
+      <td>${m.lines ? m.lines.length : 0}</td>
+      <td>${new Date(m.schedule_date).toLocaleDateString('en-IN')}</td>
+      <td><span class="badge badge-${m.status}">${m.status}</span></td>
+    </tr>`).join('');
+}
+
+function exportToCSV() {
+  if (!allMoves || !allMoves.length) { showToast('No data to export', 'error'); return; }
+  const s = document.getElementById('searchInput').value.toLowerCase();
+  const type = document.getElementById('filterType').value;
+  const status = document.getElementById('filterStatus').value;
+  let f = allMoves.filter(m =>
+    m.reference.toLowerCase().includes(s) || (m.partner||'').toLowerCase().includes(s)
+  );
+  if (type) f = f.filter(m => m.move_type === type);
+  if (status) f = f.filter(m => m.status === status);
+
+  let csvContent = "Reference,Type,Partner,From,To,Items,Date,Status\n";
+  f.forEach(m => {
+    let row = [
+      m.reference, m.move_type, m.partner || '', m.source || '',
+      m.destination || '', m.lines ? m.lines.length : 0,
+      new Date(m.schedule_date).toLocaleDateString('en-IN'), m.status
+    ];
+    csvContent += row.map(v => `"${v}"`).join(",") + "\n";
+  });
+
+  const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
+  const link = document.createElement("a");
+  link.href = URL.createObjectURL(blob);
+  link.download = `PatelStock_History_${new Date().getTime()}.csv`;
+  link.style.display = 'none';
+  document.body.appendChild(link);
+  link.click();
+  document.body.removeChild(link);
+}
+</script>
+</body>
+</html>

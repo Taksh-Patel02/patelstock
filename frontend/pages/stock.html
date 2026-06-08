@@ -1,0 +1,111 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Stock — PatelStock</title>
+<link rel="stylesheet" href="../css/style.css?v=11">
+  <style>
+    .sidebar{position:fixed!important;top:0;left:0;width:256px!important;height:100vh!important;background:#312E81!important;z-index:200!important;display:flex!important;flex-direction:column!important;overflow:hidden;}
+    .main-content{margin-left:256px!important;width:calc(100% - 256px)!important;min-height:100vh!important;background:#F5F3FF!important;}
+    .topbar{height:60px!important;background:#fff!important;border-bottom:1px solid #e2e8f0!important;display:flex!important;align-items:center!important;padding:0 28px!important;position:sticky!important;top:0!important;z-index:100!important;}
+    .page-content{padding:28px!important;}
+    @media(max-width:900px){.sidebar{transform:translateX(-100%);transition:transform .22s ease;}.sidebar.open{transform:translateX(0)!important;}.main-content{margin-left:0!important;width:100%!important;}.mobile-toggle{display:flex!important;}}
+  </style>
+</head>
+<body>
+<div id="sidebarMount"></div>
+<div class="main-content">
+  <div class="topbar">
+    <div style="display:flex; align-items:center; gap:16px;">
+      <button class="mobile-toggle" id="mobileToggle"><svg width="24" height="24" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><line x1="3" y1="6" x2="21" y2="6"/><line x1="3" y1="12" x2="21" y2="12"/><line x1="3" y1="18" x2="21" y2="18"/></svg></button>
+      <h1>Stock Overview</h1>
+    </div>
+    <div class="topbar-right">
+      <div class="search-bar"><svg width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg><input type="text" id="searchInput" placeholder="Search..."></div>
+      <select id="filterStatus" class="form-control" style="width:auto">
+        <option value="">All Status</option>
+        <option value="low">Low Stock</option>
+        <option value="out">Out of Stock</option>
+        <option value="ok">In Stock</option>
+      </select>
+    </div>
+  </div>
+  <div class="page-content fade-in">
+    <div class="kpi-grid" style="margin-bottom:24px">
+      <div class="kpi-card"><div class="kpi-icon indigo"><svg width="24" height="24" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M21 16V8a2 2 0 00-1-1.73l-7-4a2 2 0 00-2 0l-7 4A2 2 0 003 8v8a2 2 0 001 1.73l7 4a2 2 0 002 0l7-4A2 2 0 0021 16z"/></svg></div><div><div class="kpi-value" id="totalCount">—</div><div class="kpi-label">Total Products</div></div></div>
+      <div class="kpi-card"><div class="kpi-icon green"><svg width="24" height="24" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><polyline points="20 6 9 17 4 12"/></svg></div><div><div class="kpi-value" id="inStockCount">—</div><div class="kpi-label">In Stock</div></div></div>
+      <div class="kpi-card"><div class="kpi-icon amber"><svg width="24" height="24" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M10.29 3.86L1.82 18a2 2 0 001.71 3h16.94a2 2 0 001.71-3L13.71 3.86a2 2 0 00-3.42 0z"/></svg></div><div><div class="kpi-value" id="lowCount">—</div><div class="kpi-label">Low Stock</div></div></div>
+      <div class="kpi-card"><div class="kpi-icon red"><svg width="24" height="24" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><line x1="15" y1="9" x2="9" y2="15"/><line x1="9" y1="9" x2="15" y2="15"/></svg></div><div><div class="kpi-value" id="outCount">—</div><div class="kpi-label">Out of Stock</div></div></div>
+    </div>
+    <div class="card">
+      <div class="table-wrapper">
+        <table>
+          <thead><tr><th>Product</th><th>SKU</th><th>Category</th><th>On Hand</th><th>Reorder Point</th><th>UOM</th><th>Value (₹)</th><th>Status</th></tr></thead>
+          <tbody id="stockBody"><tr><td colspan="8" style="text-align:center;padding:32px;color:var(--text-muted)">Loading...</td></tr></tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+</div>
+<script src="../js/api.js?v=11"></script>
+<script src="../js/sidebar.js?v=11"></script>
+<script>
+let allProducts = [];
+document.addEventListener('DOMContentLoaded', async () => {
+  renderSidebar('stock');
+  await authGuard();
+  await loadStock();
+  document.getElementById('searchInput').addEventListener('input', applyFilters);
+  document.getElementById('filterStatus').addEventListener('change', applyFilters);
+});
+
+async function loadStock() {
+  try {
+    const data = await API.get('/api/products/');
+    allProducts = data.results || data;
+    updateKPIs(allProducts);
+    renderStock(allProducts);
+  } catch { showToast('Failed to load stock', 'error'); }
+}
+
+function updateKPIs(products) {
+  document.getElementById('totalCount').textContent = products.length;
+  document.getElementById('inStockCount').textContent = products.filter(p => p.stock_on_hand > 0 && !p.is_low_stock).length;
+  document.getElementById('lowCount').textContent = products.filter(p => p.is_low_stock).length;
+  document.getElementById('outCount').textContent = products.filter(p => p.stock_on_hand === 0).length;
+}
+
+function applyFilters() {
+  const search = document.getElementById('searchInput').value.toLowerCase();
+  const status = document.getElementById('filterStatus').value;
+  let filtered = allProducts.filter(p =>
+    p.name.toLowerCase().includes(search) || p.sku.toLowerCase().includes(search)
+  );
+  if (status === 'low') filtered = filtered.filter(p => p.is_low_stock);
+  else if (status === 'out') filtered = filtered.filter(p => p.stock_on_hand === 0);
+  else if (status === 'ok') filtered = filtered.filter(p => p.stock_on_hand > 0 && !p.is_low_stock);
+  renderStock(filtered);
+}
+
+function renderStock(products) {
+  const tbody = document.getElementById('stockBody');
+  if (!products.length) { tbody.innerHTML = '<tr><td colspan="8" style="text-align:center;padding:32px;color:var(--text-muted)">No products found</td></tr>'; return; }
+  tbody.innerHTML = products.map(p => {
+    const value = (p.stock_on_hand * parseFloat(p.cost)).toFixed(2);
+    const status = p.stock_on_hand === 0 ? '<span class="badge badge-out">Out of Stock</span>' : p.is_low_stock ? '<span class="badge badge-low">Low Stock</span>' : '<span class="badge badge-ok">In Stock</span>';
+    const stockColor = p.stock_on_hand === 0 ? 'color:var(--danger)' : p.is_low_stock ? 'color:var(--warning)' : 'color:var(--success)';
+    return `<tr>
+      <td><strong>${p.name}</strong></td>
+      <td><code style="background:#f1f5f9;padding:2px 8px;border-radius:6px;font-size:12px">${p.sku}</code></td>
+      <td style="text-transform:capitalize">${p.category}</td>
+      <td><strong style="${stockColor}">${p.stock_on_hand}</strong></td>
+      <td>${p.reorder_point || '—'}</td>
+      <td>${p.unit_of_measure}</td>
+      <td>₹${value}</td>
+      <td>${status}</td>
+    </tr>`;
+  }).join('');
+}
+</script>
+</body>
+</html>

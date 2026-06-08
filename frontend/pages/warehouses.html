@@ -1,0 +1,104 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Warehouses — PatelStock</title>
+<link rel="stylesheet" href="../css/style.css?v=11">
+  <style>
+    .sidebar{position:fixed!important;top:0;left:0;width:256px!important;height:100vh!important;background:#312E81!important;z-index:200!important;display:flex!important;flex-direction:column!important;overflow:hidden;}
+    .main-content{margin-left:256px!important;width:calc(100% - 256px)!important;min-height:100vh!important;background:#F5F3FF!important;}
+    .topbar{height:60px!important;background:#fff!important;border-bottom:1px solid #e2e8f0!important;display:flex!important;align-items:center!important;padding:0 28px!important;position:sticky!important;top:0!important;z-index:100!important;}
+    .page-content{padding:28px!important;}
+    @media(max-width:900px){.sidebar{transform:translateX(-100%);transition:transform .22s ease;}.sidebar.open{transform:translateX(0)!important;}.main-content{margin-left:0!important;width:100%!important;}.mobile-toggle{display:flex!important;}}
+  </style>
+</head>
+<body>
+<div id="sidebarMount"></div>
+<div class="main-content">
+  <div class="topbar">
+    <div style="display:flex; align-items:center; gap:16px;">
+      <button class="mobile-toggle" id="mobileToggle"><svg width="24" height="24" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><line x1="3" y1="6" x2="21" y2="6"/><line x1="3" y1="12" x2="21" y2="12"/><line x1="3" y1="18" x2="21" y2="18"/></svg></button>
+      <h1>Warehouses</h1>
+    </div>
+    <div class="topbar-right">
+      <button class="btn btn-primary" onclick="openModal()">+ Add Warehouse</button>
+    </div>
+  </div>
+  <div class="page-content fade-in">
+    <div class="card">
+      <div class="table-wrapper">
+        <table>
+          <thead><tr><th>Name</th><th>Short Code</th><th>Address</th><th>Locations</th><th>Actions</th></tr></thead>
+          <tbody id="whBody"><tr><td colspan="5" style="text-align:center;padding:32px;color:var(--text-muted)">Loading...</td></tr></tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+</div>
+<div class="modal-overlay" id="whModal">
+  <div class="modal">
+    <div class="modal-header"><h3 class="modal-title" id="modalTitle">Add Warehouse</h3><button class="modal-close" onclick="closeModal()">✕</button></div>
+    <div class="form-group"><label class="form-label">Warehouse Name *</label><input type="text" id="wName" class="form-control" placeholder="e.g. Main Warehouse"></div>
+    <div class="form-row">
+      <div class="form-group"><label class="form-label">Short Code</label><input type="text" id="wCode" class="form-control" placeholder="e.g. WH1"></div>
+    </div>
+    <div class="form-group"><label class="form-label">Address</label><textarea id="wAddress" class="form-control" rows="3" placeholder="Warehouse address"></textarea></div>
+    <input type="hidden" id="wId">
+    <div style="display:flex;gap:12px;justify-content:flex-end;margin-top:8px">
+      <button class="btn btn-secondary" onclick="closeModal()">Cancel</button>
+      <button class="btn btn-primary" onclick="saveWarehouse()">Save</button>
+    </div>
+  </div>
+</div>
+<script src="../js/api.js?v=11"></script>
+<script src="../js/sidebar.js?v=11"></script>
+<script>
+let warehouses = [];
+document.addEventListener('DOMContentLoaded', async () => { await authGuard(); renderSidebar('warehouses'); load(); });
+async function load() {
+  try { const d = await API.get('/api/warehouses/'); warehouses = d.results||d; render(warehouses); }
+  catch { showToast('Failed to load','error'); }
+}
+function render(data) {
+  const tbody = document.getElementById('whBody');
+  if (!data.length) { tbody.innerHTML = '<tr><td colspan="5"><div class="empty-state"><h3>No warehouses</h3><p>Add your first warehouse</p></div></td></tr>'; return; }
+  tbody.innerHTML = data.map(w => `<tr>
+    <td><strong>${w.name}</strong></td>
+    <td>${w.short_code||'—'}</td>
+    <td>${w.address||'—'}</td>
+    <td>${w.location_count||0}</td>
+    <td class="actions"><div style="display:flex;gap:8px">
+      <button class="btn btn-secondary btn-sm" onclick="edit(${w.id})">Edit</button>
+      <button class="btn btn-danger btn-sm" onclick="del(${w.id},'${w.name}')">Delete</button>
+    </div></td>
+  </tr>`).join('');
+}
+function openModal(w=null) {
+  document.getElementById('modalTitle').textContent = w?'Edit Warehouse':'Add Warehouse';
+  document.getElementById('wId').value = w?w.id:'';
+  document.getElementById('wName').value = w?w.name:'';
+  document.getElementById('wCode').value = w?w.short_code:'';
+  document.getElementById('wAddress').value = w?w.address:'';
+  document.getElementById('whModal').classList.add('show');
+}
+function closeModal() { document.getElementById('whModal').classList.remove('show'); }
+function edit(id) { openModal(warehouses.find(w=>w.id===id)); }
+async function saveWarehouse() {
+  const id = document.getElementById('wId').value;
+  const name = document.getElementById('wName').value.trim();
+  if (!name) { showToast('Name required','error'); return; }
+  const payload = { name, short_code: document.getElementById('wCode').value.trim(), address: document.getElementById('wAddress').value.trim() };
+  try {
+    if (id) await API.put(`/api/warehouses/${id}/`, payload);
+    else await API.post('/api/warehouses/', payload);
+    showToast('Saved!','success'); closeModal(); load();
+  } catch(e) { showToast(e.message||'Failed','error'); }
+}
+async function del(id, name) {
+  if (!confirm(`Delete "${name}"?`)) return;
+  try { await API.delete(`/api/warehouses/${id}/`); showToast('Deleted','success'); load(); }
+  catch { showToast('Delete failed','error'); }
+}
+</script>
+</body>
+</html>
